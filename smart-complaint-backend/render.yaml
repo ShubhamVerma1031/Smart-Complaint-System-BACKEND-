@@ -1,0 +1,58 @@
+# render.yaml — Infrastructure as Code for Render.com
+# Docs: https://render.com/docs/render-yaml-spec
+
+services:
+  - type: web
+    name: smart-complaint-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free           # change to 'starter' etc. for paid plans
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+
+    envVars:
+      # ── Database ────────────────────────────────────────────────────────────
+      # Option A (Recommended): Use Render's free PostgreSQL (add a 'databases'
+      # block below and reference it here).
+      # Option B: Use an external MySQL (PlanetScale / Aiven / Railway).
+
+      - key: DATABASE_URL
+        # For Render Postgres replace with: jdbc:postgresql://... (see databases block)
+        value: YOUR_DATABASE_JDBC_URL        # ← FILL IN
+
+      - key: DATABASE_USERNAME
+        value: YOUR_DB_USER                  # ← FILL IN
+
+      - key: DATABASE_PASSWORD
+        value: YOUR_DB_PASSWORD              # ← FILL IN
+
+      # Required for PostgreSQL – remove if using MySQL
+      - key: DATABASE_DRIVER
+        value: org.postgresql.Driver
+
+      # ── JWT ──────────────────────────────────────────────────────────────────
+      - key: JWT_SECRET
+        generateValue: true                  # Render auto-generates a secure value
+
+      # ── CORS ─────────────────────────────────────────────────────────────────
+      - key: FRONTEND_URL
+        value: https://YOUR_SITE.netlify.app # ← FILL IN after Netlify deploy
+
+      # ── File uploads ─────────────────────────────────────────────────────────
+      - key: UPLOAD_DIR
+        value: /uploads
+
+    # Persistent disk for uploaded images (free plan: 1 GB)
+    disk:
+      name: uploads
+      mountPath: /uploads
+      sizeGB: 1
+
+# ── Optional: Render-managed PostgreSQL ─────────────────────────────────────
+# Uncomment the block below to provision a free Postgres DB automatically.
+# Then set DATABASE_URL above to: jdbc:postgresql://{{databases[0].host}}:{{databases[0].port}}/{{databases[0].name}}
+# and DATABASE_USERNAME / DATABASE_PASSWORD to the matching database fields.
+#
+# databases:
+#   - name: smart-complaint-db
+#     plan: free
